@@ -18,7 +18,6 @@ def _torch_modules():
 def _fit_binary(model, torch, x, y, *, epochs, batch_size, learning_rate, seed):
     if set(np.unique(y).tolist()) != {0, 1}:
         raise ValueError("binary training labels must contain both 0 and 1")
-    torch.manual_seed(seed)
     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=1e-4)
     loss_fn = torch.nn.BCEWithLogitsLoss()
     generator = torch.Generator().manual_seed(seed)
@@ -50,10 +49,7 @@ class TextTransformerDetector:
         self.torch = None
 
     def _texts(self, frame):
-        rows = []
-        for record in frame.to_dict(orient="records"):
-            rows.append(" | ".join(f"{k}={v}" for k, v in record.items()))
-        return rows
+        return [" | ".join(f"{k}={v}" for k, v in row.items()) for row in frame.to_dict(orient="records")]
 
     def _encode(self, frame):
         torch = self.torch
@@ -76,6 +72,7 @@ class TextTransformerDetector:
         self.vocab = {ch: i + 4 for i, ch in enumerate(alphabet)}
         x = self._encode(frame)
         target = torch.as_tensor(y, dtype=torch.float32)
+        torch.manual_seed(self.seed)
 
         class Network(nn.Module):
             def __init__(self, vocab_size, max_length, d_model, nhead, layers):
@@ -102,8 +99,7 @@ class TextTransformerDetector:
             raise RuntimeError("fit must be called before predict_proba")
         self.model.eval()
         with self.torch.no_grad():
-            logits = self.model(self._encode(frame))
-            return self.torch.sigmoid(logits).cpu().numpy()
+            return self.torch.sigmoid(self.model(self._encode(frame))).cpu().numpy()
 
 
 class TableTransformerDetector:
@@ -166,6 +162,7 @@ class TableTransformerDetector:
         target = torch.as_tensor(y, dtype=torch.float32)
         numeric_count, categorical_count = len(self.numeric_columns), len(self.categorical_columns)
         category_sizes = [len(self.category_maps[c]) + 1 for c in self.categorical_columns]
+        torch.manual_seed(self.seed)
 
         class Network(nn.Module):
             def __init__(self):
@@ -184,12 +181,8 @@ class TableTransformerDetector:
                     tokens.append(layer(num[:, j, :]).unsqueeze(1))
                 for j, layer in enumerate(self.category_layers):
                     tokens.append(layer(cat[:, j]).unsqueeze(1))
-                if tokens:
-                    body = torch.cat(tokens, dim=1)
-                else:
-                    body = torch.zeros((num.shape[0], 0, d_model), device=num.device)
-                cls = self.cls.expand(num.shape[0], -1, -1)
-                hidden = torch.cat([cls, body], dim=1)
+                body = torch.cat(tokens, dim=1) if tokens else torch.zeros((num.shape[0], 0, d_model), device=num.device)
+                hidden = torch.cat([self.cls.expand(num.shape[0], -1, -1), body], dim=1)
                 pos = torch.arange(hidden.shape[1], device=hidden.device).unsqueeze(0)
                 hidden = self.encoder(hidden + self.position(pos))
                 return self.head(hidden[:, 0]).squeeze(-1)
