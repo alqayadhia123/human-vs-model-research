@@ -1,0 +1,19 @@
+# Competition data and private artifacts
+data/
+input/
+*.zip
+*.csv
+!tests/fixtures/*.csv
+artifacts/
+models/
+predictions/
+submissions/*.csv
+reports/raw/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
+.DS_Store
