@@ -1,9 +1,9 @@
-# Dal-only benchmark settings. No external data is permitted.
+# Dal-only benchmark settings. Training remains blocked until archive gates pass.
 benchmark:
-  name: dal-cross-table-synthetic-detection
-  version: "0.1.0"
+  name: dal-cross-table-forensic-workbench
+  version: "0.2.0"
   seed: 20261221
-  status: protocol_only
+  status: implemented_baselines_archive_gate_pending
   training_enabled: false
   inference_enabled: false
 
@@ -17,50 +17,65 @@ data:
   external_synthetic_rows_allowed: false
   test_labels_access_allowed: false
 
-paper_models:
-  implementation_status: not_implemented
-  provenance: independent_reproduction_from_paper
+forensics:
+  reference_free_profile: implemented
+  candidate_checks: [missingness, constant_columns, candidate_identifiers, duplicate_rows, functional_dependencies]
+  finding_disposition_requires_human_review: true
+
+detection_models:
+  implementation_status: partial
+  provenance: independent_reproduction_or_independent_baseline
   models:
     - id: trigram_logistic_regression
+      status: implemented
+      source_inspiration: COLING_2025
       representation: shuffled_column_value_text
       analyzer: char
       ngram_range: [3, 3]
       estimator: logistic_regression
+    - id: hashed_extra_trees
+      status: implemented
+      representation: row_level_hashed_features
+      estimator: extra_trees
     - id: text_transformer
+      status: planned
       representation: shuffled_column_value_text
-      tokenizer: character
       architecture: transformer_encoder_cls_binary_head
-      training_loss: binary_cross_entropy
     - id: table_transformer
+      status: planned
       representation: per_table_numeric_categorical
-      numeric_transform: quantile_transformer
-      categorical_transform: ordinal_encoder
-      architecture: shared_type_embeddings_transformer_cls_binary_head
-      training_loss: binary_cross_entropy
-
-validation:
-  primary: leave_one_table_out
-  secondary:
-    - within_table_stratified
-    - generator_missingness
-  fit_preprocessors_on_training_only: true
-  group_duplicate_rows: true
-  metrics:
-    - roc_auc
-    - average_precision
-    - balanced_accuracy
-    - brier_score
-  report_per_table: true
-  report_per_generator: true
+      architecture: typed_feature_embeddings_transformer
 
 attribution:
+  implementation_status: baseline_implemented
   enabled: false
-  note: "COLING detectors are binary detectors; G1-G9 attribution requires a separate supervised head."
-  strategy: one_vs_rest
+  strategy: nine_independent_one_vs_rest_heads
   training_rows: labeled_synthetic_training_rows_only
   independent_scores: true
   softmax: false
   absent_class_policy: undefined_and_report
+  unknown_generator_rejection: planned_not_calibrated
+
+validation:
+  primary: leave_one_table_out
+  secondary: [within_table_stratified, generator_missingness]
+  fit_preprocessors_on_training_only: true
+  group_duplicate_rows: true
+  metrics: [roc_auc, average_precision, balanced_accuracy, brier_score]
+  report_per_table: true
+  report_per_generator: true
+
+application:
+  framework: streamlit
+  entrypoint: app/streamlit_app.py
+  mode: local_upload_no_server_side_storage
+  training_csv_only: true
+
+database:
+  engine: postgresql
+  schema: database/schema.sql
+  stores_raw_rows: false
+  stores: [datasets, tables, experiments, model_runs, predictions, forensic_findings]
 
 outputs:
   directory: artifacts/benchmark

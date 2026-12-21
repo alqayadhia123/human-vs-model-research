@@ -1,47 +1,55 @@
-# Dal Tabular Turing Test — Research & Reproducible Baselines
+# DAL Tabular Turing — Forensic Workbench
 
-A reproducible, competition-compliant workspace for the Dal Tabular Turing Test.
+A competition-compliant research workspace for tabular synthetic-row detection, generator attribution, and forensic dataset auditing.
 
-## Current status
-- Phase 0: repository inventory and preliminary artifact review.
-- Phase 1: schema-safe validation and data audit utilities.
-- Training is intentionally blocked until the complete competition archive is inspected and the 38-table layout, labels, and sample-submission schema are verified.
+## Implemented in this branch
+- Forensic profiler: schema, missingness, constants, candidate identifiers, duplicate rows, and candidate functional dependencies.
+- Detection baselines: character-trigram TF-IDF + logistic regression (COLING-inspired) and hashed row features + ExtraTrees.
+- Generator attribution: independent one-vs-rest heads for G1–G9; absent classes are undefined; scores are not softmax-normalized.
+- Evaluation: ROC-AUC, average precision, balanced accuracy, and Brier score with explicit single-class handling.
+- PostgreSQL metadata schema: dataset/table manifests, experiments, model runs, predictions, and reviewed forensic findings. Raw rows stay in local files.
+- Streamlit local workbench: upload a competition ZIP/CSV, inspect training CSVs, profile columns, and export a JSON profile. Test paths are skipped.
 
-## Competition constraints
-- Use competition files only. No external datasets or external pretrained models.
-- Never hand-label test rows.
-- Additional synthetic data, if used, must be generated only from competition data and documented with fixed seeds.
-- Output columns must follow the official sample submission exactly: `row_id,synthetic,G1,...,G9`.
-- G1–G9 scores are independent ranking scores; they do **not** need to sum to one.
-- Validation must avoid row-level leakage across train/validation splits. Cross-table and leave-one-table-out evaluation are required before claiming generalization.
+## Not yet implemented
+The two Transformer architectures from the COLING paper, cross-table experiment orchestration, production-grade attribution calibration/unknown-generator rejection, and end-to-end official competition scoring remain planned. The current implementation is a functional baseline layer, not a completed leaderboard solution.
 
-## Repository layout
-- `src/dal_turing/audit.py`: archive inventory and CSV structural audit.
-- `src/dal_turing/validation.py`: submission schema and score validation.
-- `tests/`: deterministic unit tests.
-- `configs/`: experiment settings.
-- `reports/`: human-reviewed audit outputs (do not commit raw competition data).
-- `data/`: local Kaggle input only; ignored by Git.
+## Research lineage and reuse
+- Kindji et al. (2025), [Cross-table Synthetic Tabular Data Detection](https://aclanthology.org/2025.genaidetect-1.5/): independent implementation of selected baseline ideas; no claim that author code was extracted.
+- [SynthAudit](https://github.com/rvndye/synthaudit), Apache-2.0: methodology inspiration for reference-free structural audits. This repository's profiler is independently implemented.
+- [synthetic-data-validator](https://github.com/anushamukka9/synthetic-data-validator), MIT: metric selection inspiration (distribution, correlation, privacy proxy, utility). No source files copied.
+- [Credit Risk synthetic-data benchmark](https://github.com/Mervecaliskann/synthetic-data-benchmark): experiment protocol inspiration only. Its external credit-risk data and generator outputs are not imported.
+
+## Competition data boundaries
+- Training and model fitting must use only competition training files and their labels.
+- Test files are inference-only; test labels must never be accessed.
+- No external datasets, pretrained models, or externally generated rows are used.
+- G1–G9 are independent scores; their sum is not constrained to one.
+- Cross-validation must group duplicate rows and include leave-one-table-out evaluation.
+- Training remains blocked until the archive audit verifies all expected tables, labels, and row IDs.
 
 ## Setup
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,app]"
 pytest -q
+streamlit run app/streamlit_app.py
 ```
 
-## Audit an archive
+## PostgreSQL
+Apply the metadata schema to a dedicated research database:
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/schema.sql
+```
+The schema stores metadata and prediction scores, not raw competition rows. Keep raw CSV/Parquet files under the ignored local data directory and record SHA-256 hashes.
+
+## CLI archive audit
 ```bash
 python -m dal_turing.audit /path/to/dal-tabular-turing.zip --out reports/archive_audit.json
 ```
 
-The audit records full SHA-256 hashes, archive member paths, CSV dimensions, columns, dtypes, missingness, duplicate rows, and candidate identifier/label columns. It does not infer that matching rows prove leakage.
+## Current execution gate
+The current branch contains code and tests, but no model training or Kaggle inference is claimed. Before enabling training, inspect the complete archive, confirm all 38 training tables and label semantics, verify sample-submission row IDs, and produce a split/leakage manifest.
 
-## Validate a submission
-```bash
-python -m dal_turing.validation submission.csv sample_submission.csv
-```
-
-## Evidence policy
-No model score, Kaggle submission, CI success, or reproducibility claim is made unless supported by an actual run artifact and its provenance metadata.
+## Branch
+research/cross-table-detection-benchmark — intentionally not merged into main.
