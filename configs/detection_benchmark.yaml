@@ -1,7 +1,7 @@
 # Dal-only benchmark settings. Training remains blocked until archive gates pass.
 benchmark:
   name: dal-cross-table-forensic-workbench
-  version: "0.2.0"
+  version: "0.3.0"
   seed: 20261221
   status: implemented_baselines_archive_gate_pending
   training_enabled: false
@@ -23,28 +23,25 @@ forensics:
   finding_disposition_requires_human_review: true
 
 detection_models:
-  implementation_status: partial
-  provenance: independent_reproduction_or_independent_baseline
+  implementation_status: baseline_and_optional_transformers_implemented
+  provenance: independent_implementations
   models:
     - id: trigram_logistic_regression
       status: implemented
       source_inspiration: COLING_2025
-      representation: shuffled_column_value_text
-      analyzer: char
-      ngram_range: [3, 3]
       estimator: logistic_regression
+      representation: shuffled_column_value_text
     - id: hashed_extra_trees
       status: implemented
-      representation: row_level_hashed_features
       estimator: extra_trees
+      representation: hashed_row_features
     - id: text_transformer
-      status: planned
-      representation: shuffled_column_value_text
-      architecture: transformer_encoder_cls_binary_head
+      status: implemented_optional_torch
+      architecture: character_token_transformer_cls_binary_head
     - id: table_transformer
-      status: planned
-      representation: per_table_numeric_categorical
-      architecture: typed_feature_embeddings_transformer
+      status: implemented_optional_torch
+      architecture: typed_column_embeddings_transformer_cls_binary_head
+      limitation: fixed_fitted_schema_at_inference
 
 attribution:
   implementation_status: baseline_implemented
@@ -76,14 +73,6 @@ database:
   schema: database/schema.sql
   stores_raw_rows: false
   stores: [datasets, tables, experiments, model_runs, predictions, forensic_findings]
-
-outputs:
-  directory: artifacts/benchmark
-  save_predictions: true
-  save_metrics: true
-  save_split_manifest: true
-  save_input_hashes: true
-  save_config_hash: true
 
 gates:
   require_archive_audit: true
