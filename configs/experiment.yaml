@@ -1,21 +1,275 @@
-seed: 20261221
-competition: dal-tabular-turing
-phase: audit_only
-training_enabled: false
+# Dal Forensic Engine — experiment contract
+# This file defines the reproducible pipeline. It does not enable training by itself.
+
+project:
+  name: dal-forensic-engine
+  competition: dal-tabular-turing
+  task: unknown-source-tabular-synthetic-detection-and-generator-attribution
+  config_version: "1.0.0"
+  seed: 20261221
+  timezone: UTC
+
+execution:
+  phase: forensic_audit
+  training_enabled: false
+  inference_enabled: false
+  fail_on_unverified_inputs: true
+  deterministic: true
+  parallelism:
+    enabled: false
+    workers: 1
+
+inputs:
+  root: data/raw
+  processed_root: data/processed
+  manifest_root: data/manifests
+  accepted_extensions: [".csv", ".parquet"]
+  encoding: utf-8
+  csv:
+    delimiter: ","
+    quotechar: '"'
+    low_memory: false
+  expected_competition_layout:
+    train_tables: 38
+    test_tables: 38
+    table_ids_pattern: "^T[0-9]{2}$"
+  labels:
+    source: competition_train_only
+    synthetic_column_candidates: ["synthetic", "is_synthetic", "label"]
+    generator_labels: ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9"]
+    test_labels_forbidden: true
+  submission:
+    sample_path: data/raw/sample_submission.csv
+    required_columns: ["row_id", "synthetic", "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9"]
+    scores:
+      minimum: 0.0
+      maximum: 1.0
+      require_finite: true
+      require_generator_scores_sum_to_one: false
+
+integrity:
+  hash_algorithm: sha256
+  hash_inputs: true
+  record_file_size: true
+  record_row_count: true
+  record_column_order: true
+  reject_duplicate_file_paths: true
+  reject_unexpected_archive_members: false
+  max_csv_size_mb: 512
+  preserve_original_files: true
+
+schema_discovery:
+  enabled: true
+  infer_numeric: true
+  infer_datetime: true
+  infer_categorical: true
+  infer_boolean: true
+  detect_constant_columns: true
+  detect_high_cardinality_columns: true
+  detect_identifier_candidates: true
+  detect_target_like_columns: true
+  retain_original_column_names: true
+  coercion:
+    automatic_type_conversion: false
+    preserve_raw_values: true
+
+profiling:
+  enabled: true
+  table_level:
+    row_count: true
+    column_count: true
+    memory_estimate: true
+    numeric_column_ratio: true
+    categorical_column_ratio: true
+    missingness_profile: true
+    duplicate_profile: true
+  column_level:
+    numeric:
+      - mean
+      - std
+      - min
+      - max
+      - quantiles
+      - skewness
+      - kurtosis
+      - unique_count
+    categorical:
+      - unique_count
+      - top_frequency
+      - entropy
+      - rare_category_ratio
+    all:
+      - missing_rate
+      - constant_rate
+  pairwise:
+    correlation: true
+    mutual_information: true
+    duplicate_column_detection: true
+    deterministic_relationship_candidates: true
+    max_columns_for_pairwise: 250
+
+fingerprinting:
+  enabled: true
+  row_level: true
+  table_level: true
+  features:
+    numeric:
+      - robust_z_scores
+      - percentile_ranks
+      - distance_to_quantiles
+      - local_density
+      - rounding_precision
+      - boundary_proximity
+    categorical:
+      - category_frequency
+      - rare_category_flags
+      - unseen_category_flags
+      - category_combination_frequency
+    structural:
+      - missingness_pattern
+      - duplicate_count
+      - near_duplicate_score
+      - constraint_violation_count
+      - cross_column_consistency
+  normalization:
+    fit_scope: training_table_only
+    use_test_rows_for_fitting: false
+    robust_scaling: true
+    rank_features: true
+    missingness_indicators: true
+  leakage_controls:
+    remove_row_identifiers_from_model_features: true
+    never_fit_preprocessing_on_validation_rows: true
+    preserve_group_and_table_ids_for_splitting: true
+
+detection:
+  enabled: true
+  target: synthetic_vs_real
+  positive_label: synthetic
+  candidate_models:
+    - extra_trees
+    - catboost
+    - lightgbm
+  primary_metric: roc_auc
+  secondary_metrics:
+    - average_precision
+    - balanced_accuracy
+    - brier_score
+  class_imbalance:
+    strategy: class_weight
+    resampling: disabled
+  calibration:
+    enabled: true
+    method: sigmoid
+    fit_on_validation_only: true
+  threshold:
+    selection_metric: balanced_accuracy
+    default: 0.5
+
+attribution:
+  enabled: true
+  target: generator_id
+  classes: ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9"]
+  training_population: labeled_synthetic_training_rows_only
+  strategy: one_vs_rest
+  candidate_models:
+    - extra_trees
+    - catboost
+    - lightgbm
+  primary_metric: roc_auc
+  missing_generator_policy:
+    preserve_fixed_output_columns: true
+    train_absent_class_model: false
+    absent_class_prediction: 0.0
+    record_absent_class_in_manifest: true
+  confidence:
+    report_max_score: true
+    report_margin_top_two: true
+    flag_low_confidence: true
+    low_confidence_margin: 0.05
+
 validation:
   strategy:
     - within_table_stratified
+    - grouped_by_source_file
     - leave_one_table_out
     - generator_missingness_simulation
   prohibit_row_leakage: true
-features:
-  table_local_normalization: true
-  rank_features: true
-  missingness_indicators: true
-models:
-  detection: null
-  attribution: null
+  prohibit_duplicate_group_leakage: true
+  table_group_key: table_id
+  generator_group_key: generator_id
+  require_all_classes_when_feasible: false
+  report_per_table_metrics: true
+  report_per_generator_metrics: true
+  uncertainty:
+    bootstrap_enabled: true
+    bootstrap_repeats: 500
+    confidence_level: 0.95
+
+evaluation:
+  competition_score:
+    detection_weight: 0.5
+    attribution_weight: 0.5
+    aggregation: mean_over_defined_table_generator_pairs
+  detection_auc:
+    positive_definition: selected_generator_vs_real
+  attribution_auc:
+    population: synthetic_rows_only
+    positive_definition: selected_generator_vs_other_synthetic_generators
+  undefined_auc_policy: exclude_and_report
+  never_silently_replace_nan: true
+
+outputs:
+  root: artifacts
+  predictions_dir: artifacts/predictions
+  models_dir: artifacts/models
+  reports_dir: reports
+  submission_path: artifacts/submission.csv
+  write_intermediate_features: true
+  intermediate_format: parquet
+  write_row_level_evidence: true
+  include_prediction_scores: true
+  include_model_version: true
+  include_input_hashes: true
+  include_config_hash: true
+
+database:
+  enabled: false
+  engine: postgresql
+  connection_env_var: DAL_DATABASE_URL
+  store_raw_competition_rows: false
+  store_metadata: true
+  store_experiment_metrics: true
+  store_row_predictions: true
+  migrations_dir: database/migrations
+
 provenance:
   record_input_sha256: true
   record_package_versions: true
   record_config: true
+  record_git_commit: true
+  record_model_parameters: true
+  record_random_seeds: true
+  record_split_assignments: true
+  record_training_data_manifest: true
+  record_execution_environment: true
+  output_manifest: data/manifests/run_manifest.json
+
+competition_compliance:
+  external_datasets_allowed: false
+  external_pretrained_models_allowed: false
+  hand_label_test_rows: false
+  use_test_labels: false
+  synthetic_augmentation_source: competition_data_only
+  require_model_release_date_check: true
+  model_release_cutoff: "2026-12-14"
+  require_license_review: true
+
+quality_gates:
+  require_input_manifest: true
+  require_schema_audit: true
+  require_split_audit: true
+  require_unit_tests: true
+  require_no_test_label_access: true
+  allow_submission_when_training_disabled: false
+  block_on_provenance_failure: true
