@@ -1,0 +1,6 @@
+file,rows,cols,bytes,sha256,dup_rows,missing_cells_pct,folder,role
+train/T00.csv,50,4,1327,2afa7a61215705d1,0,0.0,train,train
+train/T01.csv,50,4,1327,19e1050c427997be,0,0.0,train,train
+train/T02.csv,50,4,1329,30df53f312620f54,0,0.0,train,train
+test/T00.csv,50,4,1329,30df53f312620f54,0,0.0,test,test
+sample_submission.csv,1,2,9,51ee19e19885a256,0,0.0,,sample_submission
