@@ -1,0 +1,79 @@
+# Dal-only benchmark settings. No external data is permitted.
+benchmark:
+  name: dal-cross-table-synthetic-detection
+  version: "0.1.0"
+  seed: 20261221
+  status: protocol_only
+  training_enabled: false
+  inference_enabled: false
+
+data:
+  root: data/raw
+  allowed_source: dal_competition_train_only
+  table_id_pattern: "^T[0-9]{2}$"
+  expected_train_tables: 38
+  test_tables_in_training: false
+  external_datasets_allowed: false
+  external_synthetic_rows_allowed: false
+  test_labels_access_allowed: false
+
+paper_models:
+  implementation_status: not_implemented
+  provenance: independent_reproduction_from_paper
+  models:
+    - id: trigram_logistic_regression
+      representation: shuffled_column_value_text
+      analyzer: char
+      ngram_range: [3, 3]
+      estimator: logistic_regression
+    - id: text_transformer
+      representation: shuffled_column_value_text
+      tokenizer: character
+      architecture: transformer_encoder_cls_binary_head
+      training_loss: binary_cross_entropy
+    - id: table_transformer
+      representation: per_table_numeric_categorical
+      numeric_transform: quantile_transformer
+      categorical_transform: ordinal_encoder
+      architecture: shared_type_embeddings_transformer_cls_binary_head
+      training_loss: binary_cross_entropy
+
+validation:
+  primary: leave_one_table_out
+  secondary:
+    - within_table_stratified
+    - generator_missingness
+  fit_preprocessors_on_training_only: true
+  group_duplicate_rows: true
+  metrics:
+    - roc_auc
+    - average_precision
+    - balanced_accuracy
+    - brier_score
+  report_per_table: true
+  report_per_generator: true
+
+attribution:
+  enabled: false
+  note: "COLING detectors are binary detectors; G1-G9 attribution requires a separate supervised head."
+  strategy: one_vs_rest
+  training_rows: labeled_synthetic_training_rows_only
+  independent_scores: true
+  softmax: false
+  absent_class_policy: undefined_and_report
+
+outputs:
+  directory: artifacts/benchmark
+  save_predictions: true
+  save_metrics: true
+  save_split_manifest: true
+  save_input_hashes: true
+  save_config_hash: true
+
+gates:
+  require_archive_audit: true
+  require_label_schema_audit: true
+  require_no_test_label_access: true
+  require_duplicate_group_audit: true
+  require_unit_tests: true
+  allow_training_before_gates: false
