@@ -1,0 +1,21 @@
+seed: 20261221
+competition: dal-tabular-turing
+phase: audit_only
+training_enabled: false
+validation:
+  strategy:
+    - within_table_stratified
+    - leave_one_table_out
+    - generator_missingness_simulation
+  prohibit_row_leakage: true
+features:
+  table_local_normalization: true
+  rank_features: true
+  missingness_indicators: true
+models:
+  detection: null
+  attribution: null
+provenance:
+  record_input_sha256: true
+  record_package_versions: true
+  record_config: true
