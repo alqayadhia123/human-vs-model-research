@@ -1,0 +1,4 @@
+file,status,rid,synthetic,generator,onehot,n_features,rows
+T00_train.csv,ok,row_id,synthetic,generator,False,2,80
+T01_train.csv,ok,row_id,synthetic,generator,False,2,80
+T02_train.csv,ok,row_id,synthetic,generator,False,2,80

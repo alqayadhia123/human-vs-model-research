@@ -1,0 +1,4 @@
+key,in_train,in_test,train_rows,test_rows,shared_cols,only_train_cols,only_test_cols
+t00,True,True,80,80,3,"['generator', 'synthetic']",[]
+t01,True,True,80,80,3,"['generator', 'synthetic']",[]
+t02,True,True,80,80,3,"['generator', 'synthetic']",[]
