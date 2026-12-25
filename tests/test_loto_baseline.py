@@ -39,7 +39,9 @@ def test_loto_runner_runs_on_two_table_fixture(tmp_path):
                 "row_id": row_id, "table_id": table,
                 "source_file": f"train/{table}.csv", "source_split": "train",
                 "source_sha256": "a" * 64, "source_row_number": i + 1,
-                "f01": float(offset + i), "synthetic": label,
+                "f01": float(offset + i),
+                "f_mixed": float(i) if i % 2 else f"category-{i}",
+                "synthetic": label,
                 "target_generator": generator if label else None,
             })
             if label:
@@ -47,7 +49,9 @@ def test_loto_runner_runs_on_two_table_fixture(tmp_path):
                     "row_id": row_id, "table_id": table,
                     "source_file": f"train/{table}.csv", "source_split": "train",
                     "source_sha256": "a" * 64, "source_row_number": i + 1,
-                    "f01": float(offset + i), "target_generator": generator,
+                    "f01": float(offset + i),
+                    "f_mixed": float(i) if i % 2 else f"category-{i}",
+                    "target_generator": generator,
                     **{f"G{j}": int(generator == f"G{j}") for j in range(1, 10)},
                 })
     binary_path, attr_path = tmp_path / "binary.csv", tmp_path / "attr.csv"
