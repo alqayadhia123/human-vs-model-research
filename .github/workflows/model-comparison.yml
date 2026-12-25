@@ -1,9 +1,6 @@
 name: LOTO model comparison
 
 on:
-  push:
-    branches:
-      - research/forensic-db-foundation
   workflow_dispatch:
     inputs:
       trees:
