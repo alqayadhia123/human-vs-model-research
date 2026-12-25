@@ -52,7 +52,10 @@ The notebook's saved ingestion output lists 7 CSVs, 3 train files, 3 test files,
 
 It records provenance metadata and excludes `row_id`, `table_id`, and source metadata from the feature allowlist. Its tests use small synthetic ZIP fixtures to test the builder contract; passing those tests is not evidence that the official archive was rebuilt in the current Kaggle session.
 
-## 4. Relational synthetic-forensics notebook supplied in conversation
+## 4. Repository provenance warning
+The current repository tree also contains `dal-tabular-turing.zip` at the repository root (10,899,426 bytes), while the README says raw competition data should not be committed. I did not delete, move, or rewrite this archive. The owner should review the repository's competition-sharing rules and intended visibility before deciding whether it belongs in source control.
+
+## 5. Relational synthetic-forensics notebook supplied in conversation
 The previously supplied feature-engineering approach is a separate research candidate. Its useful feature families are:
 - marginal distributions, rank/frequency/tail/rounding features;
 - categorical rarity and unseen-level indicators;
@@ -62,10 +65,10 @@ The previously supplied feature-engineering approach is a separate research cand
 
 It must not be copied wholesale until the conditional-feature dimensions, sparse generator coverage, reference-pool isolation, and memory complexity are repaired and unit-tested. The proposed design is to use its feature engine with two independent modeling tracks: binary detection and nine one-vs-rest attribution heads. Missing generator coverage in a fold must be reported as non-evaluable/unlearnable, not hidden by asserting all nine classes exist.
 
-## 5. Reference database status
+## 6. Reference database status
 The workbook `kaggle_project_research_database.xlsx` contains 12 Kaggle notebook/write-up records and 8 competition controls. It is a discovery inventory, not a reproduced-code database. The workbook itself states that notebook source cells, version history, and dependency provenance have not yet been audited. License labels surfaced in search metadata must be rechecked on the actual source before code reuse.
 
-## 6. Reproduction status
+## 7. Reproduction status
 - Notebook source inspection: completed for the two committed notebooks.
 - Saved output inspection: completed for the executed 7-file fixture notebook.
 - Full 38-table run: not performed in this review.
