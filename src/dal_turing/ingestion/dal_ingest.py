@@ -151,8 +151,10 @@ def id_audit(tables: Mapping[str, Mapping[str, pd.DataFrame]]) -> pd.DataFrame:
         ):
             row["disjoint"], row["overlap_count"] = False, None
         else:
-            train_ids = set(pair["train"]["row_id"].dropna().astype(str))
-            test_ids = set(pair["test"]["row_id"].dropna().astype(str))
+            # Preserve scalar equality semantics across numeric dtypes (1 == 1.0).
+            # Competition row IDs are scalar values; missing IDs are excluded.
+            train_ids = set(pair["train"]["row_id"].dropna().tolist())
+            test_ids = set(pair["test"]["row_id"].dropna().tolist())
             row["overlap_count"] = len(train_ids & test_ids)
             row["disjoint"] = row["overlap_count"] == 0
         rows.append(row)
@@ -232,8 +234,8 @@ def validate_submission(
     if set(sub_ids.dropna().astype(str)) != set(sample_ids.dropna().astype(str)):
         errs.append("row_id set differs")
     if strict_order and len(sub_ids) == len(sample_ids):
-        left = sub_ids.fillna("<NA>").astype(str).to_numpy()
-        right = sample_ids.fillna("<NA>").astype(str).to_numpy()
+        left = sub_ids.astype("string").fillna("<NA>").to_numpy(dtype=str)
+        right = sample_ids.astype("string").fillna("<NA>").to_numpy(dtype=str)
         if not np.array_equal(left, right):
             errs.append("row order differs")
     score_columns = [c for c in sample.columns if c != "row_id"]
