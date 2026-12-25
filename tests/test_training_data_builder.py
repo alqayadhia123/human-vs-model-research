@@ -43,6 +43,9 @@ def test_builds_separate_binary_and_synthetic_only_attribution(tmp_path):
 
     assert len(binary) == 6
     assert binary["synthetic"].tolist() == [0, 1, 1, 0, 1, 1]
+    assert binary["target_generator"].fillna("real").tolist() == [
+        "real", "G1", "G9", "real", "G1", "G9"
+    ]
     assert len(attribution) == 4
     assert set(attribution["target_generator"]) == {"G1", "G9"}
     assert attribution[[f"G{i}" for i in range(1, 10)]].sum(axis=1).eq(1).all()
