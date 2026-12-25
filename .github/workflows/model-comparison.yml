@@ -18,6 +18,11 @@ on:
         required: true
         default: "38"
         type: string
+  push:
+    branches:
+      - research/forensic-db-foundation
+    paths:
+      - ".github/workflows/model-comparison.yml"
 
 permissions:
   contents: read
@@ -51,9 +56,9 @@ jobs:
             --features data/training/feature_columns.json \
             --output artifacts/model_comparison \
             --models extratrees lightgbm catboost \
-            --trees "${{ inputs.trees }}" \
-            --threads "${{ inputs.threads }}" \
-            --max-folds "${{ inputs.max_folds }}"
+            --trees "${{ inputs.trees || '300' }}" \
+            --threads "${{ inputs.threads || '2' }}" \
+            --max-folds "${{ inputs.max_folds || '38' }}"
 
       - name: Fit selected LOTO winner and create submission
         run: |
