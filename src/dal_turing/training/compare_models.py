@@ -39,6 +39,12 @@ def _normalise_categoricals(train: pd.DataFrame, valid: pd.DataFrame):
     x_train, x_valid = train.copy(), valid.copy()
     numeric = list(x_train.select_dtypes(include=["number", "bool"]).columns)
     categorical = [c for c in x_train.columns if c not in numeric]
+    for col in numeric:
+        # A column can be numeric in the training complement but contain a
+        # non-numeric token only in the held-out table. Coerce it to missing;
+        # the imputer is still fitted on training rows only.
+        x_train[col] = pd.to_numeric(x_train[col], errors="coerce")
+        x_valid[col] = pd.to_numeric(x_valid[col], errors="coerce")
     for col in categorical:
         x_train[col] = x_train[col].map(lambda v: str(v) if pd.notna(v) else np.nan)
         x_valid[col] = x_valid[col].map(lambda v: str(v) if pd.notna(v) else np.nan)
@@ -121,6 +127,7 @@ def run_comparison(
     trees: int = 300,
     threads: int = 2,
     max_folds: int | None = None,
+    resume: bool = True,
 ) -> dict[str, Any]:
     """Run the identical LOTO folds across the selected model families."""
     unknown = set(models) - set(MODEL_NAMES)
@@ -161,8 +168,37 @@ def run_comparison(
             raise ValueError("max_folds must be >= 1")
         tables = tables[:max_folds]
 
-    metric_rows, prediction_frames, timing_rows, fold_rows = [], [], [], []
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    checkpoint_config = {
+        "models": list(models), "seed": seed, "trees": trees, "threads": threads,
+        "features": feature_cols, "tables": tables,
+    }
+    config_path = out / "comparison_checkpoint_config.json"
+    if resume and config_path.exists():
+        previous = json.loads(config_path.read_text(encoding="utf-8"))
+        if previous != checkpoint_config:
+            raise ValueError("resume configuration differs from existing checkpoint")
+    elif not config_path.exists():
+        config_path.write_text(json.dumps(checkpoint_config, indent=2), encoding="utf-8")
+
+    def _load_checkpoint(name, columns):
+        path = out / f"checkpoint_{name}.csv"
+        return pd.read_csv(path) if resume and path.exists() else pd.DataFrame(columns=columns)
+
+    metrics_checkpoint = _load_checkpoint("metrics", ["table_id", "model", "task", "generator", "auc", "defined", "reason"])
+    timings_checkpoint = _load_checkpoint("timings", ["table_id", "model", "task", "preprocess_seconds", "fit_seconds", "prediction_rows", "blocked_reason"])
+    predictions_checkpoint = _load_checkpoint("predictions", ["row_id", "table_id", "model", "task", "target", "score"])
+    folds_checkpoint = _load_checkpoint("folds", ["held_out_table"])
+    completed_tables = set(folds_checkpoint.get("held_out_table", pd.Series(dtype=str)).astype(str))
+    metric_rows = metrics_checkpoint.to_dict("records")
+    timing_rows = timings_checkpoint.to_dict("records")
+    prediction_frames = [predictions_checkpoint] if not predictions_checkpoint.empty else []
+    fold_rows = folds_checkpoint.to_dict("records")
+
     for fold_no, held_out in enumerate(tables, start=1):
+        if held_out in completed_tables:
+            continue
         b_train = binary[binary["table_id"].astype(str) != held_out]
         b_valid = binary[binary["table_id"].astype(str) == held_out]
         a_train = attribution[attribution["table_id"].astype(str) != held_out]
@@ -232,8 +268,15 @@ def run_comparison(
                                     "auc": auc, "defined": defined,
                                     "reason": None if defined else "held-out table lacks positive or negative class"})
 
-    out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
+        # Durable fold checkpoint: a timeout after this point does not discard
+        # completed folds. Resume is guarded by an exact config fingerprint.
+        pd.DataFrame(metric_rows).to_csv(out / "checkpoint_metrics.csv", index=False)
+        pd.DataFrame(timing_rows).to_csv(out / "checkpoint_timings.csv", index=False)
+        (pd.concat(prediction_frames, ignore_index=True) if prediction_frames else
+         pd.DataFrame(columns=["row_id", "table_id", "model", "task", "target", "score"])
+         ).to_csv(out / "checkpoint_predictions.csv", index=False)
+        pd.DataFrame(fold_rows).to_csv(out / "checkpoint_folds.csv", index=False)
+
     metrics = pd.DataFrame(metric_rows)
     timings = pd.DataFrame(timing_rows)
     predictions = pd.concat(prediction_frames, ignore_index=True) if prediction_frames else pd.DataFrame()
@@ -283,10 +326,13 @@ def main():
     parser.add_argument("--trees", type=int, default=300)
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--max-folds", type=int)
+    parser.add_argument("--no-resume", action="store_true",
+                        help="Ignore checkpoints only when using a fresh output directory.")
     args = parser.parse_args()
     report = run_comparison(
         args.binary, args.attribution, args.output, args.features,
-        tuple(args.models), args.seed, args.trees, args.threads, args.max_folds)
+        tuple(args.models), args.seed, args.trees, args.threads, args.max_folds,
+        not args.no_resume)
     print(json.dumps(report, indent=2))
 
 
