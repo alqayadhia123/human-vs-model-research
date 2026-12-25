@@ -1,6 +1,9 @@
 name: LOTO model comparison
 
 on:
+  push:
+    branches:
+      - research/forensic-db-foundation
   workflow_dispatch:
     inputs:
       trees:
@@ -55,13 +58,26 @@ jobs:
             --threads "${{ inputs.threads }}" \
             --max-folds "${{ inputs.max_folds }}"
 
-      - name: Upload metrics, predictions and resumable checkpoints
+      - name: Fit selected LOTO winner and create submission
+        run: |
+          python -m dal_turing.training.final_submission \
+            --archive dal-tabular-turing.zip \
+            --binary data/training/binary_detection.csv \
+            --attribution data/training/generator_attribution.csv \
+            --features data/training/feature_columns.json \
+            --comparison-report artifacts/model_comparison/comparison_report.json \
+            --output artifacts/submission \
+            --trees "${{ inputs.trees || '100' }}" \
+            --threads "${{ inputs.threads || '2' }}"
+
+      - name: Upload comparison and submission artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dal-loto-model-comparison-${{ github.run_id }}
+          name: dal-loto-comparison-and-submission-${{ github.run_id }}
           path: |
             artifacts/model_comparison/
+            artifacts/submission/
             data/training/training_data_manifest.json
           if-no-files-found: warn
           retention-days: 14
