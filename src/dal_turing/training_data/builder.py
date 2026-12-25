@@ -148,7 +148,9 @@ def build_training_datasets(
         col for item in source_manifest for col in item["feature_columns"]
     })
     # Stable output order: provenance, feature union, then targets.
-    binary_columns = [*METADATA_COLUMNS, *feature_columns, BINARY_TARGET]
+    binary_columns = [
+        *METADATA_COLUMNS, *feature_columns, ATTRIBUTION_TARGET, BINARY_TARGET
+    ]
     attribution_columns = [
         *METADATA_COLUMNS, *feature_columns, ATTRIBUTION_TARGET, *GENERATORS
     ]
