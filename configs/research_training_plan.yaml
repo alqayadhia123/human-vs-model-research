@@ -1,0 +1,128 @@
+# Research-led training plan. This is a gated plan, not an execution switch.
+schema_version: "1.0"
+project: dal-tabular-turing
+branch: audit/uploaded-assets-review
+
+policy:
+  competition_data_only: true
+  external_kaggle_projects_are_method_references_only: true
+  external_rows_allowed_in_competition_training: false
+  external_pretrained_models_allowed: false
+  test_labels_access: false
+  preserve_raw_archives: true
+  preserve_sample_submission_reference: true
+  merge_to_main: false
+  training_enabled: false
+
+official_data_contract:
+  expected_train_tables: 38
+  expected_test_tables: 38
+  expected_table_id_pattern: "^T[0-9]{2}$"
+  required_submission_columns:
+    - row_id
+    - synthetic
+    - G1
+    - G2
+    - G3
+    - G4
+    - G5
+    - G6
+    - G7
+    - G8
+    - G9
+  metadata_only:
+    - row_id
+    - table_id
+    - source_file
+    - source_split
+    - source_sha256
+  labels:
+    source: verified_train_rows_only
+    binary_target: synthetic
+    generator_targets: [G1, G2, G3, G4, G5, G6, G7, G8, G9]
+    generator_strategy: one_vs_rest
+    enforce_generator_sum_to_one: false
+
+research_tracks:
+  binary_detection:
+    status: gated
+    target: synthetic
+    candidate_models: [logistic_regression, extra_trees, catboost, lightgbm]
+  generator_attribution:
+    status: gated
+    target: [G1, G2, G3, G4, G5, G6, G7, G8, G9]
+    population: verified_synthetic_training_rows_only
+    candidate_models: [one_vs_rest_extra_trees, one_vs_rest_catboost, one_vs_rest_lightgbm]
+  cross_table_generalization:
+    status: required
+    validation: leave_one_table_out
+  research_architectures:
+    status: reference_only
+    candidates: [character_trigram_logistic_regression, row_text_transformer, table_aware_transformer]
+
+feature_policy:
+  fit_preprocessors_inside_training_fold: true
+  exclude_metadata_from_predictors: true
+  preserve_native_table_schema: true
+  allowlist_required: true
+  feature_families:
+    - numeric_distribution_and_tail
+    - categorical_entropy_and_rare_levels
+    - pairwise_dependence
+    - missingness_and_duplicate_signatures
+    - schema_and_table_fingerprints
+
+validation:
+  primary: leave_one_table_out
+  secondary:
+    - within_table_stratified
+    - grouped_by_source_file
+    - cross_generator_holdout
+  report:
+    - per_table_metrics
+    - per_generator_metrics
+    - calibration
+    - confidence_intervals
+    - failure_analysis
+  prohibit_row_overlap: true
+  prohibit_group_leakage: true
+
+external_references:
+  english:
+    - id: kaggle_real_vs_synthetic_adult
+      url: https://www.kaggle.com/code/shadab80k/synthetic-data-real-vs-synthetic-ml-experiment
+      role: binary_detection_method_reference
+    - id: kaggle_tps9_ctgan
+      url: https://github.com/MelanieBierbaum/TPS9-Kaggle
+      role: distribution_shift_and_ablation_reference
+    - id: kaggle_synthcity_tutorial
+      url: https://www.kaggle.com/general/380147
+      role: generator_and_fidelity_reference
+    - id: xai_synthetic_detection
+      url: https://github.com/bips-hb/XAI_syn_data_detection
+      role: explainability_reference
+    - id: cross_table_detection_coling_2025
+      url: https://aclanthology.org/2025.genaidetect-1.5/
+      role: cross_table_generalization_reference
+    - id: robust_schema_variability_aaai
+      url: https://ojs.aaai.org/index.php/AAAI/article/download/39422/43383
+      role: schema_shift_reference
+  arabic:
+    - id: alhd_arabic_generated_text
+      url: https://zenodo.org/records/22829905
+      role: arabic_language_documentation_and_separate_text_research
+      tabular_task_match: false
+  arabic_tabular_match:
+    status: not_established_by_current_search
+    action: continue_targeted_search_before_any_external_data_admission
+
+release_gates:
+  - full_archive_inventory_verified
+  - official_rules_and_metric_verified
+  - raw_sha256_manifest_complete
+  - target_semantics_verified
+  - test_label_and_leakage_audit_passed
+  - row_id_and_duplicate_audit_passed
+  - grouped_and_loto_tests_passed
+  - licenses_and_competition_policy_reviewed
+  - human_data_dictionary_reviewed
