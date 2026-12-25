@@ -1,0 +1,3 @@
+file,rows,cols,bytes,sha256,dup_rows,missing_cells_pct,folder,role
+train/T02.csv,50,4,1329,30df53f312620f54,0,0.0,train,train
+test/T00.csv,50,4,1329,30df53f312620f54,0,0.0,test,test
