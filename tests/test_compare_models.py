@@ -25,3 +25,12 @@ def test_mixed_categorical_values_are_normalised_consistently():
     assert categorical == ["mixed"]
     assert x_train["mixed"].tolist() == ["1", "x"]
     assert x_valid["mixed"].tolist() == ["2"]
+
+
+def test_numeric_training_column_coerces_heldout_tokens_to_missing():
+    train = pd.DataFrame({"numeric": [1.0, 2.0]})
+    valid = pd.DataFrame({"numeric": ["not-a-number"]})
+    x_train, x_valid, numeric, categorical = _normalise_categoricals(train, valid)
+    assert numeric == ["numeric"]
+    assert categorical == []
+    assert x_valid["numeric"].isna().all()
