@@ -195,7 +195,8 @@ def within_table_stratified(
     rng = np.random.default_rng(seed)
     for table in pd.unique(t):
         idx = np.flatnonzero(t == table)
-        _, inverse, counts = np.unique(labels[idx], return_inverse=True, return_counts=True)
+        inverse, uniques = pd.factorize(labels[idx], sort=False)
+        counts = np.bincount(inverse)
         k = min(n_splits, int(counts.min())) if len(counts) else 0
         if k < 2:
             unsupported.append(table)
