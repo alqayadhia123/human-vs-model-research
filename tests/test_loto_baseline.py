@@ -26,9 +26,11 @@ def test_loto_runner_rejects_missing_metadata(tmp_path):
 def test_loto_runner_runs_on_two_table_fixture(tmp_path):
     rows = []
     attr = []
-    for table, offset in [("T01", 0), ("T02", 100)]:
+    for table, offset in [("T01", 0), ("T02", 100), ("T03", 200)]:
         for i in range(40):
-            if i < 20:
+            if table == "T03":
+                label, generator = 0, "real"
+            elif i < 20:
                 label, generator = 0, "real"
             elif i < 30:
                 label, generator = 1, "G1"
@@ -59,9 +61,9 @@ def test_loto_runner_runs_on_two_table_fixture(tmp_path):
     pd.DataFrame(attr).to_csv(attr_path, index=False)
     report = run_loto(
         binary_path, attr_path, tmp_path / "out",
-        seed=7, n_estimators=10, max_folds=2,
+        seed=7, n_estimators=10, max_folds=3,
     )
-    assert report["folds_completed"] == 2
+    assert report["folds_completed"] == 3
     assert report["test_rows_used"] is False
     assert report["submission_created"] is False
     assert (tmp_path / "out" / "loto_metrics.csv").exists()
