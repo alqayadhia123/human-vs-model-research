@@ -27,11 +27,16 @@ def test_loto_runner_runs_on_two_table_fixture(tmp_path):
     rows = []
     attr = []
     for table, offset in [("T01", 0), ("T02", 100)]:
-        for i in range(30):
-            label = 1 if i >= 20 else 0
-            generator = "G1" if label else "real"
+        for i in range(40):
+            if i < 20:
+                label, generator = 0, "real"
+            elif i < 30:
+                label, generator = 1, "G1"
+            else:
+                label, generator = 1, "G2"
+            row_id = f"{table}-{i}"
             rows.append({
-                "row_id": f"{table}-{i}", "table_id": table,
+                "row_id": row_id, "table_id": table,
                 "source_file": f"train/{table}.csv", "source_split": "train",
                 "source_sha256": "a" * 64, "source_row_number": i + 1,
                 "f01": float(offset + i), "synthetic": label,
@@ -39,7 +44,7 @@ def test_loto_runner_runs_on_two_table_fixture(tmp_path):
             })
             if label:
                 attr.append({
-                    "row_id": f"{table}-{i}", "table_id": table,
+                    "row_id": row_id, "table_id": table,
                     "source_file": f"train/{table}.csv", "source_split": "train",
                     "source_sha256": "a" * 64, "source_row_number": i + 1,
                     "f01": float(offset + i), "target_generator": generator,
@@ -58,3 +63,4 @@ def test_loto_runner_runs_on_two_table_fixture(tmp_path):
     assert (tmp_path / "out" / "loto_metrics.csv").exists()
     assert (tmp_path / "out" / "loto_predictions.csv").exists()
     assert json.loads((tmp_path / "out" / "loto_report.json").read_text())["protocol"] == "leave_one_table_out"
+    assert report["defined_attribution_pairs"] >= 2

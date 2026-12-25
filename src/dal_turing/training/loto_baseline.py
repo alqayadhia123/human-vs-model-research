@@ -104,7 +104,7 @@ def run_loto(
     """Run table-held-out detection and nine independent OVR attribution heads."""
     binary = pd.read_csv(binary_csv)
     attribution = pd.read_csv(attribution_csv)
-    required_binary = META | {"synthetic"}
+    required_binary = META | {"synthetic", "target_generator"}
     required_attr = META | {"target_generator", *GENERATORS}
     if missing := required_binary - set(binary.columns):
         raise ValueError(f"binary dataset missing columns: {sorted(missing)}")
