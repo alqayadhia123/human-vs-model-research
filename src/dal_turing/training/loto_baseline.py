@@ -85,6 +85,8 @@ def _fit_score(
     y_train = train[target].astype(int)
     if y_train.nunique() < 2:
         return None, "training fold contains fewer than two target classes"
+    if valid.empty:
+        return None, "validation fold contains no rows"
     x_train = train[feature_cols].copy()
     x_valid = valid[feature_cols].copy()
     numeric_columns = set(x_train.select_dtypes(include=["number", "bool"]).columns)
