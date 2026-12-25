@@ -64,7 +64,7 @@ The G1–G9 labels are independent generator classes for the competition's multi
 
 ## Gate decision
 
-<badge>Archive integrity passed</badge>
+**Archive integrity: PASS**
 
 The inspected archive passes the structural, pairing, row-ID, submission-order, paired-schema, missing-value, and exact-duplicate checks above. This is a data-integrity pass, **not** a model-readiness or competition-metric validation.
 
