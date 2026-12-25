@@ -34,3 +34,50 @@ def test_numeric_training_column_coerces_heldout_tokens_to_missing():
     assert numeric == ["numeric"]
     assert categorical == []
     assert x_valid["numeric"].isna().all()
+
+
+def test_comparison_runner_executes_and_resumes_completed_loto_folds(tmp_path):
+    from dal_turing.training.compare_models import run_comparison
+
+    binary_rows, attribution_rows = [], []
+    for table, offset in [("T01", 0), ("T02", 100)]:
+        for i in range(40):
+            label = 0 if i < 20 else 1
+            generator = "real" if label == 0 else ("G1" if i < 30 else "G2")
+            row_id = f"{table}-{i}"
+            common = {
+                "row_id": row_id, "table_id": table,
+                "source_file": f"train/{table}.csv", "source_split": "train",
+                "source_sha256": "b" * 64, "source_row_number": i + 1,
+                "f01": float(offset + i), "fcat": f"c{i % 4}",
+            }
+            binary_rows.append({
+                **common, "synthetic": label,
+                "target_generator": generator if label else None,
+            })
+            if label:
+                attribution_rows.append({
+                    **common, "target_generator": generator,
+                    **{f"G{j}": int(generator == f"G{j}") for j in range(1, 10)},
+                })
+
+    binary_path, attr_path = tmp_path / "binary.csv", tmp_path / "attr.csv"
+    pd.DataFrame(binary_rows).to_csv(binary_path, index=False)
+    pd.DataFrame(attribution_rows).to_csv(attr_path, index=False)
+    output = tmp_path / "comparison"
+
+    first = run_comparison(
+        binary_path, attr_path, output, models=("extratrees",),
+        seed=19, trees=10, threads=1, max_folds=2,
+    )
+    assert first["folds_completed"] == 2
+    assert first["models"] == ["extratrees"]
+    assert (output / "comparison_metrics.csv").exists()
+    assert (output / "checkpoint_folds.csv").exists()
+
+    resumed = run_comparison(
+        binary_path, attr_path, output, models=("extratrees",),
+        seed=19, trees=10, threads=1, max_folds=2,
+    )
+    assert resumed["folds_completed"] == 2
+    assert len(pd.read_csv(output / "comparison_folds.csv")) == 2
