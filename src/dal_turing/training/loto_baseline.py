@@ -85,8 +85,19 @@ def _fit_score(
     y_train = train[target].astype(int)
     if y_train.nunique() < 2:
         return None, "training fold contains fewer than two target classes"
-    x_train = train[feature_cols]
-    x_valid = valid[feature_cols]
+    x_train = train[feature_cols].copy()
+    x_valid = valid[feature_cols].copy()
+    numeric_columns = set(x_train.select_dtypes(include=["number", "bool"]).columns)
+    categorical_columns = [c for c in feature_cols if c not in numeric_columns]
+    # A feature may mix strings and numbers across source tables. Normalize only
+    # categorical values, using training-fold types, before fitting OneHotEncoder.
+    for column in categorical_columns:
+        x_train[column] = x_train[column].map(
+            lambda value: str(value) if pd.notna(value) else np.nan
+        )
+        x_valid[column] = x_valid[column].map(
+            lambda value: str(value) if pd.notna(value) else np.nan
+        )
     model = _pipeline(x_train, seed, n_estimators)
     model.fit(x_train, y_train)
     return _positive_probability(model, x_valid), None
