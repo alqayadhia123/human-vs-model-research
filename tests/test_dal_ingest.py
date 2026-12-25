@@ -64,6 +64,18 @@ def test_id_audit_detects_null_duplicate_and_overlap():
     assert not result["disjoint"]
 
 
+def test_id_audit_matches_numeric_ids_across_dtypes():
+    tables = {
+        "T01": {
+            "train": pd.DataFrame({"row_id": [1, None]}),
+            "test": pd.DataFrame({"row_id": [1.0, 2.0]}),
+        }
+    }
+    result = id_audit(tables).iloc[0]
+    assert result["overlap_count"] == 1
+    assert not result["disjoint"]
+
+
 def test_loto_holds_out_each_table():
     splits = list(leave_one_table_out(["A", "A", "B", "C"]))
     assert len(splits) == 3
