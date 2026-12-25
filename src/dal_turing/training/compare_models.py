@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -173,13 +174,15 @@ def run_comparison(
     checkpoint_config = {
         "models": list(models), "seed": seed, "trees": trees, "threads": threads,
         "features": feature_cols, "tables": tables,
+        "binary_sha256": hashlib.sha256(Path(binary_csv).read_bytes()).hexdigest(),
+        "attribution_sha256": hashlib.sha256(Path(attribution_csv).read_bytes()).hexdigest(),
     }
     config_path = out / "comparison_checkpoint_config.json"
     if resume and config_path.exists():
         previous = json.loads(config_path.read_text(encoding="utf-8"))
         if previous != checkpoint_config:
-            raise ValueError("resume configuration differs from existing checkpoint")
-    elif not config_path.exists():
+            raise ValueError("resume configuration or input data hashes differ from checkpoint")
+    else:
         config_path.write_text(json.dumps(checkpoint_config, indent=2), encoding="utf-8")
 
     def _load_checkpoint(name, columns):
