@@ -1,0 +1,8 @@
+file,role,rows,cols,bytes,sha256
+dal/sample_submission.csv,sample_submission,3,11,170,df84c4b5b8a4aa9c
+dal/test/T00.csv,test,30,2,864,434a0edab859a228
+dal/test/T01.csv,test,30,2,863,01df6bcfcf075a7b
+dal/test/T02.csv,test,30,2,860,8e32ad8a1fbe9b01
+dal/train/T00.csv,train,30,2,886,38516f492b529e22
+dal/train/T01.csv,train,30,2,878,f654ea052ce17949
+dal/train/T02.csv,train,30,2,894,a17b0b4bcdc352cc
