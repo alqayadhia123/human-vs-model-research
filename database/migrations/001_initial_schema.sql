@@ -5,7 +5,7 @@
 CREATE TABLE IF NOT EXISTS research_sources (
     source_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     source_type TEXT NOT NULL CHECK (source_type IN
-        ('kaggle_notebook','kaggle_competition','github_repository','paper','documentation','dataset','other')),
+        ('kaggle_notebook','kaggle_competition','kaggle_writeup','github_repository','paper','documentation','dataset','other')),
     title TEXT NOT NULL,
     canonical_url TEXT NOT NULL UNIQUE,
     platform TEXT,
@@ -152,8 +152,14 @@ BEGIN
     IF v_external AND NEW.input_purpose IN ('training','reference_pool','validation','inference') THEN
         RAISE EXCEPTION 'External data asset % is prohibited for competition experiment use', NEW.asset_id;
     END IF;
-    IF NEW.input_purpose = 'training' AND v_role IN ('competition_test','sample_submission','submission_candidate') THEN
-        RAISE EXCEPTION 'Asset role % cannot be registered as a training input', v_role;
+    IF NEW.input_purpose IN ('training','validation') AND v_role <> 'competition_train' THEN
+        RAISE EXCEPTION 'Asset role % cannot be registered as a % input', v_role, NEW.input_purpose;
+    END IF;
+    IF NEW.input_purpose = 'inference' AND v_role NOT IN ('competition_test','derived_features') THEN
+        RAISE EXCEPTION 'Asset role % cannot be registered as an inference input', v_role;
+    END IF;
+    IF NEW.input_purpose = 'submission_template' AND v_role <> 'sample_submission' THEN
+        RAISE EXCEPTION 'Asset role % is not a sample-submission template', v_role;
     END IF;
     RETURN NEW;
 END;
@@ -261,6 +267,9 @@ BEGIN
     IF v_role IN ('competition_test','sample_submission','submission_candidate')
        AND NEW.observed_label IS NOT NULL THEN
         RAISE EXCEPTION 'Labels must not be stored for test/submission assets';
+    END IF;
+    IF NEW.observed_label IS NOT NULL AND v_role NOT IN ('competition_train','research_fixture') THEN
+        RAISE EXCEPTION 'Observed labels may only be stored for train data or isolated fixtures';
     END IF;
     IF NEW.observed_label IS NOT NULL AND NEW.observed_label NOT IN
        ('real','G1','G2','G3','G4','G5','G6','G7','G8','G9','0','1') THEN
