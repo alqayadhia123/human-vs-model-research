@@ -23,6 +23,14 @@ A reproducible, competition-compliant workspace for the Dal Tabular Turing Test.
 - `reports/`: human-reviewed audit outputs (do not commit raw competition data).
 - `data/`: local Kaggle input only; ignored by Git.
 
+## Uploaded forensic audit bundle (2026-12-25)
+- Preserved source summaries: `data/diagnostics/uploaded_2026-12-25/raw/`.
+- Classification and severity report: `reports/uploaded_audit_classification_2026-12-25.md`.
+- Reusable fail-closed classifier: `src/dal_turing/diagnostics/uploaded_audit_classifier.py`.
+- This bundle reports 50 train/test overlapping rows, a target-like `G1` field in a test-role file, and a sample-submission schema mismatch. It is a two-file manifest, not the full T01–T38 competition archive.
+- These diagnostic CSV summaries are a documented exception to the general rule that raw competition inputs under `data/` remain local/ignored. They are user-supplied audit outputs, not raw competition rows.
+- Training remains blocked until raw files and provenance resolve the findings.
+
 ## Setup
 ```bash
 python -m venv .venv
