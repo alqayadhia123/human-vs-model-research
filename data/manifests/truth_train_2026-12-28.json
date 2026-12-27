@@ -1,0 +1,42 @@
+{
+  "asset_id": "truth_train_local_evaluation_2026-12-28",
+  "asset_type": "labeled_local_evaluation_truth",
+  "source": "/kaggle/input/datasets/abdulbarialqayadhi/dal-turing-artifacts/binary_detection.csv",
+  "source_manifest": "/kaggle/input/datasets/abdulbarialqayadhi/dal-turing-artifacts/training_data_manifest.json",
+  "uploaded_filename": "truth_train (1).csv",
+  "excluded_tables": ["T35"],
+  "rows": 94447,
+  "real_rows": 92497,
+  "synthetic_rows": 1950,
+  "tables": 37,
+  "columns": ["row_id", "table", "synthetic", "generator"],
+  "sha256": "46cb15010b3a141b980593b27839cdf3850ff09d88e52dc9282a477457a741fc",
+  "verified_at": "2026-12-28",
+  "verification": {
+    "manifest_sha256_matches_uploaded_csv": true,
+    "null_cells": 0,
+    "duplicate_row_id": 0,
+    "table_count_matches_manifest": true,
+    "row_count_matches_manifest": true,
+    "synthetic_counts_match_manifest": true,
+    "generator_counts": {
+      "real": 92497,
+      "G1": 250,
+      "G2": 200,
+      "G3": 250,
+      "G4": 250,
+      "G5": 200,
+      "G6": 200,
+      "G7": 150,
+      "G8": 200,
+      "G9": 250
+    }
+  },
+  "usage_policy": {
+    "purpose": "local evaluation only",
+    "not_for_training_labels_on_test": true,
+    "excluded_table_T35_is_not_a_global_exclusion": true,
+    "do_not_treat_as_official_test_truth": true
+  },
+  "known_discrepancy": "G7 has 150 rows in this uploaded truth file. Earlier project notes stated 200; use the verified CSV count until the source is reconciled."
+}
