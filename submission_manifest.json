@@ -1,0 +1,24 @@
+{
+  "created_at_utc": "2026-12-27T20:52:25+00:00",
+  "competition_dir": "/kaggle/input/competitions/dal-tabular-turing",
+  "seed": 42,
+  "n_splits": 5,
+  "train_tables": 38,
+  "test_tables": 38,
+  "feature_count": 31,
+  "cv_metrics": {
+    "detection_auc": 0.6693613490333797,
+    "attribution_auc": 0.68644,
+    "combined_score": 0.6779006745166899,
+    "n_det_pairs": 40,
+    "n_att_pairs": 15
+  },
+  "submission_final": {
+    "path": "/kaggle/working/submission_final.csv",
+    "bytes": 16004684,
+    "rows": 71118,
+    "sha256": "f1e298405a66b7dbeccaa78b93c1d206fdcca1fcc0c32095d5651952ecd8dfb0"
+  },
+  "external_data_used": false,
+  "pretrained_models_post_2026_12_14_used": false
+}
